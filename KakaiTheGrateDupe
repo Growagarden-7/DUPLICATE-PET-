@@ -1,0 +1,169 @@
+local player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+-- ScreenGui
+local ScreenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+ScreenGui.ResetOnSpawn = false
+
+-- Main Frame
+local Frame = Instance.new("Frame", ScreenGui)
+Frame.Size = UDim2.new(0, 320, 0, 320)
+Frame.Position = UDim2.new(0.5, -160, 0.5, -160)
+Frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Frame.Visible = true
+
+local UICorner = Instance.new("UICorner", Frame)
+UICorner.CornerRadius = UDim.new(0, 10)
+
+local UIStroke = Instance.new("UIStroke", Frame)
+UIStroke.Thickness = 3
+UIStroke.Color = Color3.fromRGB(255, 0, 255)
+
+-- Title
+local Title = Instance.new("TextLabel", Frame)
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundTransparency = 1
+Title.Text = "🐾 Kakai Dupe 🐾"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+-- Search Bar
+local SearchBox = Instance.new("TextBox", Frame)
+SearchBox.Size = UDim2.new(0.9, 0, 0, 30)
+SearchBox.Position = UDim2.new(0.05, 0, 0.15, 0)
+SearchBox.PlaceholderText = "🔍 Search pet..."
+SearchBox.Font = Enum.Font.Gotham
+SearchBox.TextSize = 14
+SearchBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+SearchBox.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+
+local searchCorner = Instance.new("UICorner", SearchBox)
+searchCorner.CornerRadius = UDim.new(0, 8)
+
+-- Pet List
+local PetList = Instance.new("ScrollingFrame", Frame)
+PetList.Size = UDim2.new(0.9, 0, 0.45, 0)
+PetList.Position = UDim2.new(0.05, 0, 0.3, 0)
+PetList.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+PetList.ScrollBarThickness = 6
+PetList.CanvasSize = UDim2.new(0, 0, 0, 0)
+
+-- Duplicate Button
+local DupeButton = Instance.new("TextButton", Frame)
+DupeButton.Size = UDim2.new(0.8, 0, 0.12, 0)
+DupeButton.Position = UDim2.new(0.1, 0, 0.8, 0)
+DupeButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+DupeButton.Text = "Duplicate Selected/Held Pet"
+DupeButton.Font = Enum.Font.GothamBold
+DupeButton.TextSize = 14
+DupeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+local btnCorner = Instance.new("UICorner", DupeButton)
+btnCorner.CornerRadius = UDim.new(0, 8)
+
+-- Toggle Button
+local ToggleButton = Instance.new("TextButton", ScreenGui)
+ToggleButton.Size = UDim2.new(0, 40, 0, 40)
+ToggleButton.Position = UDim2.new(0, 10, 0.5, -20)
+ToggleButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+ToggleButton.Text = "📦"
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.TextSize = 20
+ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+local toggleCorner = Instance.new("UICorner", ToggleButton)
+toggleCorner.CornerRadius = UDim.new(1, 0)
+
+ToggleButton.MouseButton1Click:Connect(function()
+	Frame.Visible = not Frame.Visible
+end)
+
+-- Dragging system (PC + Mobile)
+local dragging, dragStart, startPos
+Frame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = Frame.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+UIS.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		Frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+-- Pet Selection Logic
+local selectedPet = nil
+local function RefreshPetList(filter)
+	PetList:ClearAllChildren()
+	local yPos = 0
+	for _, tool in pairs(player.Backpack:GetChildren()) do
+		if tool:IsA("Tool") and (not filter or string.find(string.lower(tool.Name), string.lower(filter))) then
+			local btn = Instance.new("TextButton", PetList)
+			btn.Size = UDim2.new(1, 0, 0, 30)
+			btn.Position = UDim2.new(0, 0, 0, yPos)
+			btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+			btn.Text = tool.Name
+			btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+			btn.Font = Enum.Font.Gotham
+			btn.TextSize = 14
+			btn.MouseButton1Click:Connect(function()
+				selectedPet = tool
+				for _, other in pairs(PetList:GetChildren()) do
+					if other:IsA("TextButton") then
+						other.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+					end
+				end
+				btn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+			end)
+			yPos = yPos + 35
+		end
+	end
+	PetList.CanvasSize = UDim2.new(0, 0, 0, yPos)
+end
+SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+	RefreshPetList(SearchBox.Text)
+end)
+
+-- Dupe Function with Animation
+local function AnimateClone(clone)
+	if clone:FindFirstChild("Handle") then
+		local handle = clone.Handle
+		local goalUp = {CFrame = handle.CFrame * CFrame.new(0, 2, 0)}
+		local goalDown = {CFrame = handle.CFrame}
+		local tweenUp = TweenService:Create(handle, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), goalUp)
+		local tweenDown = TweenService:Create(handle, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), goalDown)
+		tweenUp:Play()
+		tweenUp.Completed:Connect(function()
+			tweenDown:Play()
+		end)
+	end
+end
+
+DupeButton.MouseButton1Click:Connect(function()
+	local char = player.Character
+	local heldTool = char and char:FindFirstChildOfClass("Tool")
+	local petToClone = selectedPet or heldTool
+	if petToClone then
+		local clone = petToClone:Clone()
+		clone.Parent = char or player.Backpack
+		AnimateClone(clone)
+		print("Pet visually duplicated:", petToClone.Name)
+	else
+		warn("No pet selected or held.")
+	end
+end)
+
+-- Init List & Auto Refresh
+RefreshPetList()
+player.Backpack.ChildAdded:Connect(function() RefreshPetList(SearchBox.Text) end)
+player.Backpack.ChildRemoved:Connect(function() RefreshPetList(SearchBox.Text) end)
